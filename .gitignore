@@ -1,0 +1,17 @@
+# Derleme çıktıları
+bin/
+obj/
+dist/
+publish/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# İşletim sistemi
+Thumbs.db
+Desktop.ini
+.DS_Store
