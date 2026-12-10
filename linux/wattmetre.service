@@ -1,0 +1,14 @@
+# Wattmetre günlük tüketim kaydı (systemd kullanıcı servisi)
+# Kurulum:
+#   install -Dm644 wattmetre.service ~/.config/systemd/user/wattmetre.service
+#   systemctl --user enable --now wattmetre
+[Unit]
+Description=Wattmetre günlük tüketim kaydı
+
+[Service]
+ExecStart=%h/.local/bin/wattmetre --kayit
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

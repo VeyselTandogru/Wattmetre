@@ -33,7 +33,7 @@ sealed class DayRecord
     [JsonIgnore] public double TotalTl => Tl.Sum();
 }
 
-/// <summary>Günlük tüketim kayıtları: %LOCALAPPDATA%\Wattmetre\history.json</summary>
+/// <summary>Günlük tüketim kayıtları: %LOCALAPPDATA%\Wattmetre\history.json (Linux: ~/.local/share/Wattmetre)</summary>
 sealed class HistoryStore
 {
     public int Version { get; set; } = 1;
@@ -64,7 +64,7 @@ sealed class HistoryStore
         if (!File.Exists(path)) return new HistoryStore();
         try
         {
-            var store = JsonSerializer.Deserialize<HistoryStore>(File.ReadAllText(path)) ?? new HistoryStore();
+            var store = JsonSerializer.Deserialize(File.ReadAllText(path), WattmetreJson.Default.HistoryStore) ?? new HistoryStore();
             store.Days ??= new();
             foreach (var record in store.Days.Values)
             {
@@ -88,7 +88,7 @@ sealed class HistoryStore
             var sorted = Days.OrderBy(kv => kv.Key, StringComparer.Ordinal)
                              .ToDictionary(kv => kv.Key, kv => kv.Value);
             var snapshot = new HistoryStore { Version = Version, Days = sorted };
-            AppPaths.WriteAtomic(FilePath, JsonSerializer.Serialize(snapshot, new JsonSerializerOptions { WriteIndented = true }));
+            AppPaths.WriteAtomic(FilePath, JsonSerializer.Serialize(snapshot, WattmetreJson.Default.HistoryStore));
         }
         catch { }
     }

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Wattmetre'nin Linux (CachyOS) sürümü: terminal arayüzü, Waybar çıktısı ve arka plan kaydı.
+    Derleme (tek dosya, .NET kurulumu gerektirmez):
+      dotnet publish linux/Wattmetre.Linux.csproj -c Release -r linux-x64 -o dist-linux
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>wattmetre</AssemblyName>
+    <RootNamespace>Wattmetre</RootNamespace>
+    <Version>1.1.0</Version>
+
+    <!-- Türkçe biçimlendirme kendi içinde yapılır; ICU kütüphanesine gerek kalmaz -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- Windows sürümüyle ortak kod: tarife, ayarlar, günlük kayıtlar -->
+  <ItemGroup>
+    <Compile Include="..\src\Tariff.cs" Link="Ortak\Tariff.cs" />
+    <Compile Include="..\src\Settings.cs" Link="Ortak\Settings.cs" />
+    <Compile Include="..\src\HistoryStore.cs" Link="Ortak\HistoryStore.cs" />
+    <Compile Include="..\src\JsonContext.cs" Link="Ortak\JsonContext.cs" />
+  </ItemGroup>
+
+</Project>

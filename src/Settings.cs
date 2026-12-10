@@ -35,7 +35,7 @@ sealed class Settings
         try
         {
             if (File.Exists(FilePath))
-                s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+                s = JsonSerializer.Deserialize(File.ReadAllText(FilePath), WattmetreJson.Default.Settings) ?? new Settings();
         }
         catch { }
 
@@ -60,7 +60,7 @@ sealed class Settings
     {
         try
         {
-            AppPaths.WriteAtomic(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            AppPaths.WriteAtomic(FilePath, JsonSerializer.Serialize(this, WattmetreJson.Default.Settings));
         }
         catch { }
     }
