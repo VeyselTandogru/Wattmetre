@@ -26,6 +26,7 @@ sealed class CostOverlay : Form
     string _secondary = "Ölçülüyor…";
 
     public event Action? ShowMainRequested;
+    public event Action? ShowHistoryRequested;
     public event Action? HideRequested;
     public event Action<Point>? PositionChanged;
 
@@ -51,6 +52,7 @@ sealed class CostOverlay : Form
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Ana pencereyi göster", null, (_, _) => ShowMainRequested?.Invoke());
+        menu.Items.Add("Geçmiş grafikleri", null, (_, _) => ShowHistoryRequested?.Invoke());
         menu.Items.Add("Göstergeyi gizle", null, (_, _) => HideRequested?.Invoke());
         ContextMenuStrip = menu;
 

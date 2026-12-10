@@ -9,6 +9,7 @@ Bilgisayarın **anlık güç tüketimini (watt)** ve bunun **elektrik faturasın
 - **Elektrik maliyeti (TL)**: üç zamanlı tarifeye göre (gündüz / puant / gece), uygulama açıldığından beri ve tüm oturumların toplamı
 - **Şu anki tüketimle saatlik maliyet**
 - **Ekranın köşesinde küçük TL göstergesi**: her zaman üstte, odağı çalmaz, sürükleyerek taşınır, açılıp kapatılabilir
+- **Günlük kayıt ve geçmiş grafikleri**: her günün tüketimi (TL, kWh, dilim bazında) kaydedilir; ayrı pencerede haftalık ve aylık yığılmış çubuk grafiklerle, özet kartlarıyla ve gün ayrıntısıyla gösterilir
 - Tarife fiyatları uygulama içinden düzenlenebilir (sağ tık → *Tarifeyi düzenle…*)
 - Koyu tema, yüksek DPI desteği; sürücü ya da yönetici izni gerektirmez
 
@@ -38,6 +39,17 @@ Konut tarifesi Türkiye genelinde aynıdır. Hesap şöyle yapılır: prizden ç
 
 Tarife değişirse ya da faturandaki fiyat farklıysa fiyatları uygulamadan güncelleyebilirsin. Yıllık tüketimi limiti aşan haneler (2026'da 4.000 kWh, 2027'de 3.000 kWh) Son Kaynak Tedarik Tarifesi'ne geçer ve farklı fiyat öder.
 
+## Geçmiş grafikleri
+
+Uygulama açıkken ölçülen enerji, ölçüldüğü günün ve tarife diliminin kaydına eklenir; gece yarısını geçen oturumlar doğru güne bölünür. Kayıtlar uygulama kapanırken ve ayrıca dakikada bir diske yazılır (çökme ya da elektrik kesintisinde en fazla bir dakikalık veri kaybolur).
+
+Geçmiş penceresi (alt satırdaki **Geçmiş grafikleri ›** bağlantısı ya da sağ tık menüsü):
+
+- **Haftalık / Aylık** görünüm, **TL / kWh** birimi
+- Önceki dönemlere gitme (‹ ›, ya da klavyede ← →), **Bugüne dön**
+- Özet: toplam, günlük ortalama, en yüksek gün, ölçülen süre
+- Gündüz / puant / gece dilimlerine göre yığılmış günlük çubuklar; bir günün üzerine gelince dilim dilim TL ve kWh ayrıntısı
+
 ## Gereksinimler
 
 - Windows 10 / 11 (64 bit)
@@ -57,10 +69,11 @@ dotnet publish src/Wattmetre.csproj -c Release -r win-x64 --self-contained false
 
 ## Kullanım ipuçları
 
-- **Sağ tık**: her zaman üstte, oturumu sıfırla, tarifeyi düzenle, küçük göstergeyi aç/kapa, kalibrasyonu sıfırla, nasıl ölçülüyor
+- **Sağ tık**: her zaman üstte, oturumu sıfırla, geçmiş grafikleri, tarifeyi düzenle, küçük göstergeyi aç/kapa, kalibrasyonu sıfırla, nasıl ölçülüyor
 - **"Ekranda göster" anahtarı**: köşedeki küçük TL göstergesini açar/kapatır
-- **Küçük gösterge**: sürükleyerek taşı, çift tıklayınca ana pencere açılır, sağ tıklayınca gizlenir
-- **Ayarlar ve toplamlar**: `%LOCALAPPDATA%\Wattmetre\settings.json`
+- **Küçük gösterge**: sürükleyerek taşı, çift tıklayınca ana pencere açılır, sağ tıkla geçmiş grafikleri ya da gizle
+- **Veri dosyaları**: `%LOCALAPPDATA%\Wattmetre\settings.json` (ayarlar, toplamlar) ve `history.json` (günlük kayıtlar)
+- **Komut satırı**: `--history` geçmiş penceresini açılışta gösterir; `--data-dir <klasör>` ayarları ve kayıtları başka bir klasörde tutar
 
 ## Kod yapısı
 
@@ -71,4 +84,6 @@ dotnet publish src/Wattmetre.csproj -c Release -r win-x64 --self-contained false
 | `src/CostOverlay.cs` | Köşedeki küçük TL göstergesi |
 | `src/Tariff.cs` | Üç zamanlı tarife dilimleri ve varsayılan fiyatlar |
 | `src/TariffDialog.cs` | Tarife düzenleme penceresi |
+| `src/HistoryStore.cs` | Günlük kayıtlar (`history.json`) ve veri klasörü |
+| `src/HistoryForm.cs` | Haftalık / aylık geçmiş grafikleri penceresi |
 | `src/Settings.cs` | Ayarların kaydedilmesi ve yüklenmesi |

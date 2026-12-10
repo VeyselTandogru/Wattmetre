@@ -41,6 +41,7 @@ sealed class MainForm : Form
     readonly Font _fSmall = new("Segoe UI", 11.5f, GraphicsUnit.Pixel);
     readonly Font _fPill = new("Segoe UI Semibold", 12, GraphicsUnit.Pixel);
     readonly Font _fMoney = new("Segoe UI Semibold", 26, GraphicsUnit.Pixel);
+    readonly Font _fLink = new("Segoe UI Semibold", 12, GraphicsUnit.Pixel);
     readonly StringFormat _sf;
 
     readonly RaplSensor _rapl = new();
@@ -75,8 +76,15 @@ sealed class MainForm : Form
     RectangleF _overlaySwitchRect; // mantıksal koordinatlar
     ToolStripMenuItem? _overlayMenuItem;
 
-    public MainForm()
+    // Günlük kayıtlar ve geçmiş penceresi
+    readonly HistoryStore _days = HistoryStore.Load();
+    readonly bool _openHistoryOnStart;
+    HistoryForm? _historyForm;
+    RectangleF _historyLinkRect; // mantıksal koordinatlar
+
+    public MainForm(bool openHistoryOnStart = false)
     {
+        _openHistoryOnStart = openHistoryOnStart;
         _sf = (StringFormat)StringFormat.GenericTypographic.Clone();
         _sf.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces | StringFormatFlags.NoWrap;
 
@@ -125,12 +133,15 @@ sealed class MainForm : Form
     {
         base.OnShown(e);
         if (_settings.OverlayEnabled) SetOverlay(true);
+        if (_openHistoryOnStart) ShowHistory();
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         _timer.Stop();
         _overlay?.Close();
+        _historyForm?.Close();
+        _days.Save();      // günlük tüketim kaydı
         _settings.Save();
         _rapl.Dispose();
         _nvidia.Dispose();
@@ -187,16 +198,23 @@ sealed class MainForm : Form
         // Maliyet: prizden çekilen tahmini güç × o anki tarife diliminin fiyatı.
         // Pildeyken prizden çekiş yok; harcanan enerji daha sonra şarj sırasında (Charge) sayılır.
         _wallW = onBattery ? 0 : total / AdapterEfficiency;
-        int period = Tariff.PeriodAt(DateTime.Now);
+        var localNow = DateTime.Now;
+        int period = Tariff.PeriodAt(localNow);
         double kwh = _wallW * dt / 3_600_000.0;
         double tl = kwh * _settings.Prices[period];
         _sesKwh[period] += kwh;
         _sesTl[period] += tl;
         _settings.TotalKwh[period] += kwh;
         _settings.TotalTl[period] += tl;
+        _days.Add(localNow, period, kwh, tl, dt); // gece yarısını geçen oturumlar doğru güne yazılır
 
         Text = $"{total.ToString("0", _ci)} W · Wattmetre";
-        if (++_ticks % 60 == 0) _settings.Save();
+        if (++_ticks % 60 == 0)
+        {
+            // Kapanışta da kaydedilir; dakikalık kayıt çökme/elektrik kesintisinde kaybı sınırlar
+            _settings.Save();
+            _days.Save();
+        }
         PushOverlay();
         Invalidate();
     }
@@ -213,6 +231,7 @@ sealed class MainForm : Form
                 _overlay = new CostOverlay(_settings.OverlayX, _settings.OverlayY);
                 _overlay.ShowMainRequested += ShowMain;
                 _overlay.HideRequested += () => SetOverlay(false);
+                _overlay.ShowHistoryRequested += ShowHistory;
                 _overlay.PositionChanged += p =>
                 {
                     _settings.OverlayX = p.X;
@@ -250,20 +269,32 @@ sealed class MainForm : Form
         Activate();
     }
 
+    void ShowHistory()
+    {
+        if (_historyForm is null || _historyForm.IsDisposed)
+            _historyForm = new HistoryForm(_days, Icon);
+        if (_historyForm.WindowState == FormWindowState.Minimized) _historyForm.WindowState = FormWindowState.Normal;
+        _historyForm.Show();
+        _historyForm.Activate();
+    }
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
         float s = DeviceDpi / 96f;
-        var cursor = _overlaySwitchRect.Contains(e.X / s, e.Y / s) ? Cursors.Hand : Cursors.Default;
+        var p = new PointF(e.X / s, e.Y / s);
+        var cursor = _overlaySwitchRect.Contains(p) || _historyLinkRect.Contains(p) ? Cursors.Hand : Cursors.Default;
         if (Cursor != cursor) Cursor = cursor;
     }
 
     protected override void OnMouseClick(MouseEventArgs e)
     {
         base.OnMouseClick(e);
+        if (e.Button != MouseButtons.Left) return;
         float s = DeviceDpi / 96f;
-        if (e.Button == MouseButtons.Left && _overlaySwitchRect.Contains(e.X / s, e.Y / s))
-            SetOverlay(!_settings.OverlayEnabled);
+        var p = new PointF(e.X / s, e.Y / s);
+        if (_overlaySwitchRect.Contains(p)) SetOverlay(!_settings.OverlayEnabled);
+        else if (_historyLinkRect.Contains(p)) ShowHistory();
     }
 
     void ResetSession()
@@ -412,11 +443,16 @@ sealed class MainForm : Form
         if (graphBottom - graphTop > 90)
             DrawGraph(g, P, graphTop, width - 2 * P, graphBottom - graphTop);
 
-        // ── Alt bilgi: istatistikler ──
+        // ── Alt bilgi: geçmiş bağlantısı (sağ) ve istatistikler (sol) ──
+        const string link = "Geçmiş grafikleri  ›";
+        float linkW = g.MeasureString(link, _fLink, PointF.Empty, _sf).Width;
+        DrawText(g, link, _fLink, Text1, width - P, footerY - 1, alignRight: true);
+        _historyLinkRect = new RectangleF(width - P - linkW - 6, footerY - 7, linkW + 12, 26);
+
         string stats = _count == 0
-            ? "Sağ tıklayarak seçeneklere ulaşabilirsin"
-            : $"Ort {W(_sumW / _count)}   ·   Maks {W(_maxW)}   ·   Tüm oturumlar {Money(_settings.TotalTl.Sum())}";
-        DrawText(g, Ellipsize(g, stats, _fSmall, width - 2 * P), _fSmall, Text3, P, footerY);
+            ? "Sağ tık: seçenekler"
+            : $"Ort {W(_sumW / _count)}   ·   Maks {W(_maxW)}";
+        DrawText(g, Ellipsize(g, stats, _fSmall, width - 2 * P - linkW - 16), _fSmall, Text3, P, footerY);
     }
 
     float DrawCost(Graphics g, float x, float y, float w, bool onAc)
@@ -717,6 +753,7 @@ sealed class MainForm : Form
         menu.Items.Add(topMost);
         menu.Items.Add(new ToolStripMenuItem("Oturumu sıfırla", null, (_, _) => ResetSession()));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("Geçmiş grafikleri (haftalık / aylık)…", null, (_, _) => ShowHistory()));
         menu.Items.Add(new ToolStripMenuItem("Tarifeyi düzenle…", null, (_, _) => EditTariff()));
         menu.Items.Add(totalInfo);
         menu.Items.Add(resetTotal);

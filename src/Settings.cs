@@ -27,9 +27,7 @@ sealed class Settings
     public double[] TotalTl { get; set; } = new double[Tariff.Count];
     public DateTime TotalSince { get; set; } = DateTime.Now;
 
-    static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Wattmetre", "settings.json");
+    static string FilePath => Path.Combine(AppPaths.DataDir, "settings.json");
 
     public static Settings Load()
     {
@@ -62,8 +60,7 @@ sealed class Settings
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            AppPaths.WriteAtomic(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch { }
     }
